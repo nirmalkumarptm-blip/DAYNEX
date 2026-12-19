@@ -1,14 +1,13 @@
-
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-
 import {
     getAuth,
-    RecaptchaVerifier,
-    signInWithPhoneNumber,
+    createUserWithEmailAndPassword,
+    signInWithEmailAndPassword,
+    sendPasswordResetEmail,
     onAuthStateChanged,
-    signOut
+    signOut,
+    updateProfile
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-
 import {
     getFirestore,
     collection,
@@ -16,16 +15,12 @@ import {
     addDoc,
     updateDoc,
     deleteDoc,
-    doc,
-    setDoc
+    doc
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
 
-// --------------------------------------------------
 // FIREBASE CONFIGURATION
-// --------------------------------------------------
-
 const firebaseConfig = {
-    apiKey: "AIzaSyC1wFANiD_3ltLPjTo0nsBVqfkSfVlG1lE",
+    apiKey: "AIzaSyC1wFANjD_3ltLPjTo0nsBVqfkSfVlG1lE",
     authDomain: "daynex-4697e.firebaseapp.com",
     projectId: "daynex-4697e",
     storageBucket: "daynex-4697e.firebasestorage.app",
@@ -38,56 +33,43 @@ const firebaseApp = initializeApp(firebaseConfig);
 const auth = getAuth(firebaseApp);
 const db = getFirestore(firebaseApp);
 
-// --------------------------------------------------
 // APPLICATION STATE
-// --------------------------------------------------
-
 let currentUser = null;
-let confirmationResult = null;
-let recaptchaVerifier = null;
-
+let authMode = "login";
 let goals = [];
 let habits = [];
 let reminders = [];
-
 let streak = 0;
 let todayKey = "";
 
 const authScreen = document.getElementById("authScreen");
 const app = document.getElementById("app");
-
 const authMessage = document.getElementById("authMessage");
-const phoneStep = document.getElementById("phoneStep");
-const otpStep = document.getElementById("otpStep");
-
-const phoneInput = document.getElementById("phoneNumber");
-const otpInput = document.getElementById("otpCode");
-
-const sendOtpButton = document.getElementById("sendOtpButton");
-const verifyOtpButton = document.getElementById("verifyOtpButton");
-const changePhoneButton = document.getElementById("changePhoneButton");
+const authTitle = document.getElementById("authTitle");
+const authDescription = document.getElementById("authDescription");
+const nameField = document.getElementById("nameField");
+const authNameInput = document.getElementById("authName");
+const authEmailInput = document.getElementById("authEmail");
+const authPasswordInput = document.getElementById("authPassword");
+const authSubmitButton = document.getElementById("authSubmitButton");
+const forgotPasswordButton = document.getElementById("forgotPasswordButton");
+const toggleAuthModeButton = document.getElementById("toggleAuthModeButton");
 const logoutButton = document.getElementById("logoutButton");
 
 const sidebar = document.getElementById("sidebar");
 const menuButton = document.getElementById("menuButton");
 const themeButton = document.getElementById("themeButton");
-
 const pageTitle = document.getElementById("pageTitle");
 const currentDate = document.getElementById("currentDate");
 const welcomeDate = document.getElementById("welcomeDate");
-
 const dashboardPage = document.getElementById("dashboardPage");
 const otherPage = document.getElementById("otherPage");
 const otherPageTitle = document.getElementById("otherPageTitle");
-
 const todayGoals = document.getElementById("todayGoals");
 const todayHabits = document.getElementById("todayHabits");
 const reminderList = document.getElementById("reminderList");
 
-// --------------------------------------------------
 // DATE
-// --------------------------------------------------
-
 function updateDate() {
     const today = new Date();
 
@@ -111,7 +93,6 @@ function updateDate() {
     });
 
     const hour = today.getHours();
-
     let greeting = "Good evening";
 
     if (hour < 12) {
@@ -124,170 +105,144 @@ function updateDate() {
         greeting + ", welcome back!";
 }
 
-// --------------------------------------------------
-// AUTHENTICATION MESSAGE
-// --------------------------------------------------
-
+// EMAIL + PASSWORD AUTHENTICATION
 function showAuthMessage(message, type = "") {
     authMessage.textContent = message;
     authMessage.className = "auth-message " + type;
 }
 
-// --------------------------------------------------
-// PHONE NUMBER OTP
-// --------------------------------------------------
+function setAuthMode(mode) {
+    authMode = mode;
+    const isRegister = mode === "register";
 
-function createRecaptcha() {
-    if (recaptchaVerifier) {
-        recaptchaVerifier.clear();
-        recaptchaVerifier = null;
-    }
+    authTitle.textContent = isRegister
+        ? "Create your DAYNEX account"
+        : "Welcome to DAYNEX";
 
-    recaptchaVerifier = new RecaptchaVerifier(
-        auth,
-        "recaptcha-container",
-        {
-            size: "normal",
-            callback: () => {
-                showAuthMessage("Verification completed.", "success");
-            },
-            "expired-callback": () => {
-                showAuthMessage(
-                    "Verification expired. Please try again.",
-                    "error"
-                );
-            }
-        }
-    );
+    authDescription.textContent = isRegister
+        ? "Create an account to start building better daily habits."
+        : "Build your day. Improve your life. Sign in to continue.";
 
-    return recaptchaVerifier;
+    nameField.classList.toggle("hidden", !isRegister);
+    authSubmitButton.textContent = isRegister ? "Create Account" : "Login";
+
+    toggleAuthModeButton.textContent = isRegister
+        ? "Already have an account? Login"
+        : "Create New Account";
+
+    forgotPasswordButton.classList.toggle("hidden", isRegister);
+    authPasswordInput.autocomplete = isRegister
+        ? "new-password"
+        : "current-password";
+
+    showAuthMessage("");
 }
 
-sendOtpButton.addEventListener("click", async () => {
+toggleAuthModeButton.addEventListener("click", () => {
+    setAuthMode(authMode === "login" ? "register" : "login");
+});
 
-    const phoneNumber = phoneInput.value.trim();
+authSubmitButton.addEventListener("click", async () => {
+    const email = authEmailInput.value.trim().toLowerCase();
+    const password = authPasswordInput.value;
+    const fullName = authNameInput.value.trim();
 
-    if (!/^\+[1-9]\d{7,14}$/.test(phoneNumber)) {
-        showAuthMessage(
-            "Enter a valid phone number with country code. Example: +919876543210",
-            "error"
-        );
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showAuthMessage("Enter a valid email address.", "error");
         return;
     }
 
-    sendOtpButton.disabled = true;
-    sendOtpButton.textContent = "Sending OTP...";
+    if (password.length < 6) {
+        showAuthMessage("Password must contain at least 6 characters.", "error");
+        return;
+    }
+
+    if (authMode === "register" && !fullName) {
+        showAuthMessage("Enter your full name.", "error");
+        return;
+    }
+
+    authSubmitButton.disabled = true;
+    authSubmitButton.textContent = authMode === "register"
+        ? "Creating account..."
+        : "Logging in...";
 
     try {
-        const verifier = createRecaptcha();
+        if (authMode === "register") {
+            const credential = await createUserWithEmailAndPassword(
+                auth,
+                email,
+                password
+            );
 
-        await verifier.render();
+            await updateProfile(credential.user, {
+                displayName: fullName
+            });
 
-        confirmationResult = await signInWithPhoneNumber(
-            auth,
-            phoneNumber,
-            verifier
-        );
+            showAuthMessage("Account created successfully.", "success");
+        } else {
+            await signInWithEmailAndPassword(auth, email, password);
+            showAuthMessage("Login successful.", "success");
+        }
+    } catch (error) {
+        console.error("Authentication error:", error);
 
-        phoneStep.classList.add("hidden");
-        otpStep.classList.remove("hidden");
+        const messages = {
+            "auth/email-already-in-use": "This email is already registered. Please login.",
+            "auth/invalid-email": "Enter a valid email address.",
+            "auth/weak-password": "Choose a stronger password with at least 6 characters.",
+            "auth/user-not-found": "No account found with this email. Please sign up.",
+            "auth/wrong-password": "Incorrect password. Please try again.",
+            "auth/invalid-credential": "Email or password is incorrect.",
+            "auth/too-many-requests": "Too many attempts. Please wait and try again.",
+            "auth/network-request-failed": "Network error. Check your internet connection."
+        };
 
         showAuthMessage(
-            "OTP sent successfully. Check your mobile phone.",
+            messages[error.code] || error.message || "Authentication failed. Please try again.",
+            "error"
+        );
+    } finally {
+        authSubmitButton.disabled = false;
+        authSubmitButton.textContent = authMode === "register"
+            ? "Create Account"
+            : "Login";
+    }
+});
+
+forgotPasswordButton.addEventListener("click", async () => {
+    const email = authEmailInput.value.trim().toLowerCase();
+
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showAuthMessage("Enter your registered email address first.", "error");
+        authEmailInput.focus();
+        return;
+    }
+
+    forgotPasswordButton.disabled = true;
+    forgotPasswordButton.textContent = "Sending...";
+
+    try {
+        await sendPasswordResetEmail(auth, email);
+        showAuthMessage(
+            "Password reset email sent. Check your inbox and spam folder.",
             "success"
         );
-
     } catch (error) {
-        console.error("OTP sending error:", error);
-
+        console.error("Password reset error:", error);
         showAuthMessage(
-            error.message || "Unable to send OTP. Please try again.",
+            error.message || "Unable to send password reset email.",
             "error"
         );
-
-        if (recaptchaVerifier) {
-            recaptchaVerifier.clear();
-            recaptchaVerifier = null;
-        }
-
     } finally {
-        sendOtpButton.disabled = false;
-        sendOtpButton.textContent = "Send OTP";
+        forgotPasswordButton.disabled = false;
+        forgotPasswordButton.textContent = "Forgot Password?";
     }
-
 });
 
-// --------------------------------------------------
-// VERIFY OTP
-// --------------------------------------------------
-
-verifyOtpButton.addEventListener("click", async () => {
-
-    const otp = otpInput.value.trim();
-
-    if (!/^\d{6}$/.test(otp)) {
-        showAuthMessage("Enter a valid 6-digit OTP.", "error");
-        return;
-    }
-
-    if (!confirmationResult) {
-        showAuthMessage("Please request an OTP first.", "error");
-        return;
-    }
-
-    verifyOtpButton.disabled = true;
-    verifyOtpButton.textContent = "Verifying...";
-
-    try {
-        await confirmationResult.confirm(otp);
-
-        showAuthMessage("Login successful.", "success");
-
-    } catch (error) {
-        console.error("OTP verification error:", error);
-
-        showAuthMessage(
-            error.message || "Invalid OTP. Please try again.",
-            "error"
-        );
-
-    } finally {
-        verifyOtpButton.disabled = false;
-        verifyOtpButton.textContent = "Verify OTP & Login";
-    }
-
-});
-
-// --------------------------------------------------
-// CHANGE PHONE NUMBER
-// --------------------------------------------------
-
-changePhoneButton.addEventListener("click", () => {
-
-    confirmationResult = null;
-
-    otpStep.classList.add("hidden");
-    phoneStep.classList.remove("hidden");
-
-    otpInput.value = "";
-
-    showAuthMessage("Enter your phone number again.");
-
-    if (recaptchaVerifier) {
-        recaptchaVerifier.clear();
-        recaptchaVerifier = null;
-    }
-
-});
-
-// --------------------------------------------------
 // LOGOUT
-// --------------------------------------------------
-
 logoutButton.addEventListener("click", async () => {
-
     const confirmed = confirm("Are you sure you want to logout?");
-
     if (!confirmed) return;
 
     try {
@@ -296,44 +251,28 @@ logoutButton.addEventListener("click", async () => {
         console.error("Logout error:", error);
         alert("Unable to logout. Please try again.");
     }
-
 });
 
-// --------------------------------------------------
 // USER-SPECIFIC FIRESTORE PATH
-// --------------------------------------------------
-
 function userCollection(name) {
-
     if (!currentUser) {
         throw new Error("Please login first.");
     }
 
-    return collection(
-        db,
-        "users",
-        currentUser.uid,
-        name
-    );
+    return collection(db, "users", currentUser.uid, name);
 }
 
-// --------------------------------------------------
 // LOAD FIRESTORE DATA
-// --------------------------------------------------
-
 async function readCollection(name) {
-
     const snapshot = await getDocs(userCollection(name));
 
     return snapshot.docs.map(item => ({
         id: item.id,
         ...item.data()
     }));
-
 }
 
 async function migrateOldBrowserData() {
-
     const oldGoals = readLocalData("daynex-goals");
     const oldHabits = readLocalData("daynex-habits");
     const oldReminders = readLocalData("daynex-reminders");
@@ -345,41 +284,28 @@ async function migrateOldBrowserData() {
     ];
 
     for (const group of collections) {
-
         const existing = await getDocs(userCollection(group.name));
 
         if (existing.empty && group.records.length > 0) {
-
             for (const record of group.records) {
-
                 const { id, ...data } = record;
 
-                await addDoc(
-                    userCollection(group.name),
-                    data
-                );
-
+                await addDoc(userCollection(group.name), data);
             }
-
         }
-
     }
-
 }
 
 function readLocalData(key) {
-
     try {
         const saved = localStorage.getItem(key);
         return saved ? JSON.parse(saved) : [];
     } catch {
         return [];
     }
-
 }
 
 async function loadCloudData() {
-
     await migrateOldBrowserData();
 
     const results = await Promise.all([
@@ -393,24 +319,14 @@ async function loadCloudData() {
     reminders = results[2];
 
     renderAll();
-
 }
 
-// --------------------------------------------------
 // SAVE / UPDATE / DELETE FIRESTORE RECORDS
-// --------------------------------------------------
-
 async function addCloudRecord(name, data) {
-
-    return await addDoc(
-        userCollection(name),
-        data
-    );
-
+    return await addDoc(userCollection(name), data);
 }
 
 async function updateCloudRecord(name, id, data) {
-
     const reference = doc(
         db,
         "users",
@@ -420,11 +336,9 @@ async function updateCloudRecord(name, id, data) {
     );
 
     await updateDoc(reference, data);
-
 }
 
 async function deleteCloudRecord(name, id) {
-
     const reference = doc(
         db,
         "users",
@@ -434,19 +348,13 @@ async function deleteCloudRecord(name, id) {
     );
 
     await deleteDoc(reference);
-
 }
 
-// --------------------------------------------------
 // AUTH STATE
-// --------------------------------------------------
-
 onAuthStateChanged(auth, async user => {
-
     currentUser = user;
 
     if (!user) {
-
         authScreen.classList.remove("hidden");
         app.classList.add("hidden");
 
@@ -454,62 +362,49 @@ onAuthStateChanged(auth, async user => {
         habits = [];
         reminders = [];
 
-        confirmationResult = null;
+        authEmailInput.value = "";
+        authPasswordInput.value = "";
+        authNameInput.value = "";
 
-        phoneStep.classList.remove("hidden");
-        otpStep.classList.add("hidden");
-
+        setAuthMode("login");
         showAuthMessage("");
-
         return;
     }
 
     authScreen.classList.add("hidden");
     app.classList.remove("hidden");
 
-    const phone = user.phoneNumber || "User";
+    const displayName = user.displayName ||
+        (user.email ? user.email.split("@")[0] : "User");
 
-    document.getElementById("userName").textContent = phone;
+    document.getElementById("userName").textContent = displayName;
 
     document.querySelector(".avatar").textContent =
-        phone.replace(/\D/g, "").slice(-1) || "U";
+        displayName.trim().charAt(0).toUpperCase() || "U";
 
     updateDate();
 
     try {
-
         await loadCloudData();
-
     } catch (error) {
-
         console.error("Cloud loading error:", error);
 
         alert(
             "Unable to load DAYNEX cloud data. Please check Firestore Security Rules and your internet connection."
         );
-
     }
-
 });
 
-// --------------------------------------------------
 // MOBILE SIDEBAR
-// --------------------------------------------------
-
 menuButton.addEventListener("click", () => {
     sidebar.classList.toggle("show");
 });
 
-// --------------------------------------------------
 // NAVIGATION
-// --------------------------------------------------
-
 const navLinks = document.querySelectorAll(".nav-link");
 
 navLinks.forEach(link => {
-
     link.addEventListener("click", event => {
-
         event.preventDefault();
 
         navLinks.forEach(item => {
@@ -524,35 +419,22 @@ navLinks.forEach(link => {
         pageTitle.textContent = title;
 
         if (page === "dashboard") {
-
             dashboardPage.classList.remove("hidden");
             otherPage.classList.add("hidden");
-
         } else {
-
             dashboardPage.classList.add("hidden");
             otherPage.classList.remove("hidden");
-
             otherPageTitle.textContent = title;
-
         }
 
         sidebar.classList.remove("show");
-
     });
-
 });
 
-// --------------------------------------------------
 // THEME
-// --------------------------------------------------
-
 function updateTheme() {
-
     const isDark = document.body.classList.contains("dark-theme");
-
     themeButton.textContent = isDark ? "Light Mode" : "Dark Mode";
-
 }
 
 const savedTheme = localStorage.getItem("daynex-theme");
@@ -564,7 +446,6 @@ if (savedTheme === "dark") {
 updateTheme();
 
 themeButton.addEventListener("click", () => {
-
     document.body.classList.toggle("dark-theme");
 
     const isDark = document.body.classList.contains("dark-theme");
@@ -575,15 +456,10 @@ themeButton.addEventListener("click", () => {
     );
 
     updateTheme();
-
 });
 
-// --------------------------------------------------
 // DAILY PROGRESS
-// --------------------------------------------------
-
 function updateDashboard() {
-
     const completedGoals = goals.filter(goal =>
         goal.completedDate === todayKey
     ).length;
@@ -593,7 +469,6 @@ function updateDashboard() {
     ).length;
 
     const totalTasks = goals.length + habits.length;
-
     const completedTasks = completedGoals + completedHabits;
 
     const percentage = totalTasks === 0
@@ -609,14 +484,12 @@ function updateDashboard() {
     document.getElementById("progressRing").style.background =
         `conic-gradient(#2563eb ${percentage}%, #e8edf5 ${percentage}%)`;
 
-    document.getElementById("activeGoals").textContent =
-        goals.length;
+    document.getElementById("activeGoals").textContent = goals.length;
 
     document.getElementById("completedHabits").textContent =
         `${completedHabits}/${habits.length}`;
 
     document.getElementById("currentStreak").textContent = streak;
-
     document.getElementById("streakNumber").textContent = streak;
 
     document.getElementById("progressGoalText").textContent =
@@ -627,15 +500,10 @@ function updateDashboard() {
 
     document.getElementById("streakMessage").textContent =
         streak > 0 ? "Keep it going!" : "Start today";
-
 }
 
-// --------------------------------------------------
 // EMPTY STATE
-// --------------------------------------------------
-
 function emptyState(letter, heading, description) {
-
     const container = document.createElement("div");
     container.className = "empty-state";
 
@@ -652,19 +520,13 @@ function emptyState(letter, heading, description) {
     container.append(icon, title, message);
 
     return container;
-
 }
 
-// --------------------------------------------------
 // RENDER GOALS
-// --------------------------------------------------
-
 function renderGoals() {
-
     todayGoals.innerHTML = "";
 
     if (goals.length === 0) {
-
         todayGoals.appendChild(
             emptyState(
                 "G",
@@ -672,34 +534,25 @@ function renderGoals() {
                 "Create your first goal to start tracking your progress."
             )
         );
-
         return;
     }
 
     goals.forEach(goal => {
-
         const completed = goal.completedDate === todayKey;
 
         const item = document.createElement("div");
-
-        item.className =
-            "goal-item" + (completed ? " completed" : "");
+        item.className = "goal-item" + (completed ? " completed" : "");
 
         const checkbox = document.createElement("input");
-
         checkbox.type = "checkbox";
         checkbox.className = "goal-check";
         checkbox.checked = completed;
 
         checkbox.addEventListener("change", async () => {
-
             checkbox.disabled = true;
 
             try {
-
-                const completedDate = checkbox.checked
-                    ? todayKey
-                    : null;
+                const completedDate = checkbox.checked ? todayKey : null;
 
                 await updateCloudRecord(
                     "goals",
@@ -708,17 +561,12 @@ function renderGoals() {
                 );
 
                 goal.completedDate = completedDate;
-
                 renderAll();
-
             } catch (error) {
-
                 console.error(error);
                 alert("Unable to update goal. Please try again.");
                 renderAll();
-
             }
-
         });
 
         const info = document.createElement("div");
@@ -737,50 +585,34 @@ function renderGoals() {
         status.textContent = completed ? "Completed" : "Pending";
 
         const remove = document.createElement("button");
-
         remove.className = "item-delete";
         remove.textContent = "×";
         remove.title = "Delete goal";
 
         remove.addEventListener("click", async () => {
-
             if (!confirm("Delete this goal?")) return;
 
             try {
-
                 await deleteCloudRecord("goals", goal.id);
 
                 goals = goals.filter(item => item.id !== goal.id);
-
                 renderAll();
-
             } catch (error) {
-
                 console.error(error);
                 alert("Unable to delete goal.");
-
             }
-
         });
 
         item.append(checkbox, info, status, remove);
-
         todayGoals.appendChild(item);
-
     });
-
 }
 
-// --------------------------------------------------
 // RENDER HABITS
-// --------------------------------------------------
-
 function renderHabits() {
-
     todayHabits.innerHTML = "";
 
     if (habits.length === 0) {
-
         todayHabits.appendChild(
             emptyState(
                 "H",
@@ -788,34 +620,25 @@ function renderHabits() {
                 "Add a habit and start building consistency."
             )
         );
-
         return;
     }
 
     habits.forEach(habit => {
-
         const completed = habit.completedDate === todayKey;
 
         const item = document.createElement("div");
-
-        item.className =
-            "habit-item" + (completed ? " completed" : "");
+        item.className = "habit-item" + (completed ? " completed" : "");
 
         const checkbox = document.createElement("input");
-
         checkbox.type = "checkbox";
         checkbox.className = "habit-check";
         checkbox.checked = completed;
 
         checkbox.addEventListener("change", async () => {
-
             checkbox.disabled = true;
 
             try {
-
-                const completedDate = checkbox.checked
-                    ? todayKey
-                    : null;
+                const completedDate = checkbox.checked ? todayKey : null;
 
                 await updateCloudRecord(
                     "habits",
@@ -824,17 +647,12 @@ function renderHabits() {
                 );
 
                 habit.completedDate = completedDate;
-
                 renderAll();
-
             } catch (error) {
-
                 console.error(error);
                 alert("Unable to update habit.");
                 renderAll();
-
             }
-
         });
 
         const info = document.createElement("div");
@@ -844,7 +662,6 @@ function renderHabits() {
         heading.textContent = habit.name;
 
         const description = document.createElement("p");
-
         description.textContent = completed
             ? "Completed today"
             : "Daily habit";
@@ -852,50 +669,34 @@ function renderHabits() {
         info.append(heading, description);
 
         const remove = document.createElement("button");
-
         remove.className = "item-delete";
         remove.textContent = "×";
         remove.title = "Delete habit";
 
         remove.addEventListener("click", async () => {
-
             if (!confirm("Delete this habit?")) return;
 
             try {
-
                 await deleteCloudRecord("habits", habit.id);
 
                 habits = habits.filter(item => item.id !== habit.id);
-
                 renderAll();
-
             } catch (error) {
-
                 console.error(error);
                 alert("Unable to delete habit.");
-
             }
-
         });
 
         item.append(checkbox, info, remove);
-
         todayHabits.appendChild(item);
-
     });
-
 }
 
-// --------------------------------------------------
 // RENDER REMINDERS
-// --------------------------------------------------
-
 function renderReminders() {
-
     reminderList.innerHTML = "";
 
     if (reminders.length === 0) {
-
         reminderList.appendChild(
             emptyState(
                 "R",
@@ -903,7 +704,6 @@ function renderReminders() {
                 "Your scheduled reminders will appear here."
             )
         );
-
         return;
     }
 
@@ -912,12 +712,10 @@ function renderReminders() {
     );
 
     sortedReminders.forEach(reminder => {
-
         const item = document.createElement("div");
         item.className = "reminder-item";
 
         const time = document.createElement("div");
-
         time.className = "reminder-time";
         time.textContent = reminder.time;
 
@@ -933,17 +731,14 @@ function renderReminders() {
         info.append(heading, description);
 
         const remove = document.createElement("button");
-
         remove.className = "reminder-delete";
         remove.textContent = "×";
         remove.title = "Delete reminder";
 
         remove.addEventListener("click", async () => {
-
             if (!confirm("Delete this reminder?")) return;
 
             try {
-
                 await deleteCloudRecord("reminders", reminder.id);
 
                 reminders = reminders.filter(
@@ -951,32 +746,21 @@ function renderReminders() {
                 );
 
                 renderAll();
-
             } catch (error) {
-
                 console.error(error);
                 alert("Unable to delete reminder.");
-
             }
-
         });
 
         item.append(time, info, remove);
-
         reminderList.appendChild(item);
-
     });
-
 }
 
-// --------------------------------------------------
 // ADD GOAL
-// --------------------------------------------------
-
 document.getElementById("addGoalButton").addEventListener(
     "click",
     async () => {
-
         const name = prompt("Enter your goal name:");
 
         if (!name || !name.trim()) return;
@@ -987,7 +771,6 @@ document.getElementById("addGoalButton").addEventListener(
         );
 
         try {
-
             const reference = await addCloudRecord("goals", {
                 name: name.trim(),
                 category: category ? category.trim() : "Personal",
@@ -1003,31 +786,22 @@ document.getElementById("addGoalButton").addEventListener(
             });
 
             renderAll();
-
         } catch (error) {
-
             console.error(error);
             alert("Unable to save goal. Please try again.");
-
         }
-
     }
 );
 
-// --------------------------------------------------
 // ADD HABIT
-// --------------------------------------------------
-
 document.getElementById("addHabitButton").addEventListener(
     "click",
     async () => {
-
         const name = prompt("Enter your new habit:");
 
         if (!name || !name.trim()) return;
 
         try {
-
             const reference = await addCloudRecord("habits", {
                 name: name.trim(),
                 completedDate: null,
@@ -1041,25 +815,17 @@ document.getElementById("addHabitButton").addEventListener(
             });
 
             renderAll();
-
         } catch (error) {
-
             console.error(error);
             alert("Unable to save habit. Please try again.");
-
         }
-
     }
 );
 
-// --------------------------------------------------
 // ADD REMINDER
-// --------------------------------------------------
-
 document.getElementById("addReminderButton").addEventListener(
     "click",
     async () => {
-
         const name = prompt("Enter reminder name:");
 
         if (!name || !name.trim()) return;
@@ -1070,14 +836,11 @@ document.getElementById("addReminderButton").addEventListener(
         );
 
         if (!time || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time.trim())) {
-
             alert("Please enter a valid time in HH:MM format.");
-
             return;
         }
 
         try {
-
             const reference = await addCloudRecord("reminders", {
                 name: name.trim(),
                 time: time.trim(),
@@ -1091,26 +854,17 @@ document.getElementById("addReminderButton").addEventListener(
             });
 
             renderAll();
-
         } catch (error) {
-
             console.error(error);
             alert("Unable to save reminder. Please try again.");
-
         }
-
     }
 );
 
-// --------------------------------------------------
 // RENDER EVERYTHING
-// --------------------------------------------------
-
 function renderAll() {
-
     renderGoals();
     renderHabits();
     renderReminders();
     updateDashboard();
-
 }
