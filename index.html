@@ -1,0 +1,208 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="theme-color" content="#101828">
+    <meta name="description" content="DAYNEX - Build your day. Improve your life.">
+
+    <title>DAYNEX | Build Your Day</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div id="app">
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+
+            <div class="brand">
+                <h2>DAYNEX<span>.</span></h2>
+                <p>Build your day</p>
+            </div>
+
+            <nav class="navigation">
+
+                <p class="nav-heading">MENU</p>
+
+                <a href="#" class="nav-link active" data-page="dashboard">
+                    <span>Dashboard</span>
+                </a>
+
+                <a href="#" class="nav-link" data-page="goals">
+                    <span>My Goals</span>
+                </a>
+
+                <a href="#" class="nav-link" data-page="habits">
+                    <span>Habit Tracker</span>
+                </a>
+
+                <a href="#" class="nav-link" data-page="calendar">
+                    <span>Calendar</span>
+                </a>
+
+                <a href="#" class="nav-link" data-page="analytics">
+                    <span>Analytics</span>
+                </a>
+
+                <a href="#" class="nav-link" data-page="achievements">
+                    <span>Achievements</span>
+                </a>
+
+                <p class="nav-heading">PERSONAL</p>
+
+                <a href="#" class="nav-link" data-page="profile">
+                    <span>My Profile</span>
+                </a>
+
+                <a href="#" class="nav-link" data-page="settings">
+                    <span>Settings</span>
+                </a>
+
+            </nav>
+
+            <div class="sidebar-bottom">
+                <p>DAYNEX</p>
+                <small>Build your day. Improve your life.</small>
+            </div>
+
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+
+            <header class="topbar">
+
+                <button class="menu-button" id="menuButton"
+                    aria-label="Toggle navigation">
+                    ☰
+                </button>
+
+                <div class="page-heading">
+                    <h1 id="pageTitle">Dashboard</h1>
+                    <p id="currentDate"></p>
+                </div>
+
+                <div class="topbar-actions">
+
+                    <button class="theme-button" id="themeButton"
+                        aria-label="Change theme">
+                        Theme
+                    </button>
+
+                    <div class="user-profile">
+                        <div class="avatar">U</div>
+                        <span id="userName">User</span>
+                    </div>
+
+                </div>
+
+            </header>
+
+            <!-- Dashboard -->
+            <section class="page-content" id="dashboardPage">
+
+                <div class="welcome-section">
+                    <div>
+                        <p class="welcome-label">YOUR PERSONAL SPACE</p>
+                        <h2>Welcome to DAYNEX!</h2>
+                        <p>Build better habits, achieve your goals.</p>
+                    </div>
+                </div>
+
+                <div class="section-heading">
+                    <div>
+                        <h2>Today's Overview</h2>
+                        <p>Track your daily progress.</p>
+                    </div>
+                </div>
+
+                <div class="stats-grid">
+
+                    <article class="stat-card">
+                        <p>Daily Progress</p>
+                        <h3 id="dailyProgress">0%</h3>
+                        <span>Today's completion</span>
+                    </article>
+
+                    <article class="stat-card">
+                        <p>Active Goals</p>
+                        <h3 id="activeGoals">0</h3>
+                        <span>Goals in progress</span>
+                    </article>
+
+                    <article class="stat-card">
+                        <p>Habits Completed</p>
+                        <h3 id="completedHabits">0</h3>
+                        <span>Today's habits</span>
+                    </article>
+
+                    <article class="stat-card">
+                        <p>Current Streak</p>
+                        <h3 id="currentStreak">0</h3>
+                        <span>Days in a row</span>
+                    </article>
+
+                </div>
+
+                <div class="dashboard-grid">
+
+                    <section class="content-card">
+                        <div class="card-heading">
+                            <div>
+                                <h3>Today's Goals</h3>
+                                <p>Your daily targets</p>
+                            </div>
+
+                            <button class="primary-button"
+                                id="addGoalButton">
+                                + Add Goal
+                            </button>
+                        </div>
+
+                        <div id="todayGoals">
+                            <p class="empty-message">
+                                Your goals will appear here.
+                            </p>
+                        </div>
+                    </section>
+
+                    <section class="content-card">
+                        <div class="card-heading">
+                            <div>
+                                <h3>Habit Tracker</h3>
+                                <p>Build consistent habits</p>
+                            </div>
+                        </div>
+
+                        <div id="todayHabits">
+                            <p class="empty-message">
+                                Your habits will appear here.
+                            </p>
+                        </div>
+                    </section>
+
+                </div>
+
+            </section>
+
+            <!-- Other Pages -->
+            <section class="page-content hidden" id="otherPage">
+                <div class="content-card">
+                    <h2 id="otherPageTitle"></h2>
+                    <p>This section will be developed in the next stages.</p>
+                </div>
+            </section>
+
+        </main>
+
+    </div>
+
+    <script src="script.js"></script>
+
+</body>
+</html>
