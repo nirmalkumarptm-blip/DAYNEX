@@ -17,12 +17,14 @@
 
     <div id="app">
 
-        <!-- Sidebar -->
         <aside class="sidebar" id="sidebar">
 
             <div class="brand">
-                <h2>DAYNEX<span>.</span></h2>
-                <p>Build your day</p>
+                <img
+                    src="assets/images/logo.png"
+                    alt="DAYNEX Logo"
+                    style="width:190px;max-width:100%;height:auto;display:block;"
+                >
             </div>
 
             <nav class="navigation">
@@ -30,37 +32,37 @@
                 <p class="nav-heading">MENU</p>
 
                 <a href="#" class="nav-link active" data-page="dashboard">
-                    <span>Dashboard</span>
+                    Dashboard
                 </a>
 
                 <a href="#" class="nav-link" data-page="goals">
-                    <span>My Goals</span>
+                    My Goals
                 </a>
 
                 <a href="#" class="nav-link" data-page="habits">
-                    <span>Habit Tracker</span>
+                    Habit Tracker
                 </a>
 
                 <a href="#" class="nav-link" data-page="calendar">
-                    <span>Calendar</span>
+                    Calendar
                 </a>
 
                 <a href="#" class="nav-link" data-page="analytics">
-                    <span>Analytics</span>
+                    Analytics
                 </a>
 
                 <a href="#" class="nav-link" data-page="achievements">
-                    <span>Achievements</span>
+                    Achievements
                 </a>
 
                 <p class="nav-heading">PERSONAL</p>
 
                 <a href="#" class="nav-link" data-page="profile">
-                    <span>My Profile</span>
+                    My Profile
                 </a>
 
                 <a href="#" class="nav-link" data-page="settings">
-                    <span>Settings</span>
+                    Settings
                 </a>
 
             </nav>
@@ -72,7 +74,6 @@
 
         </aside>
 
-        <!-- Main Content -->
         <main class="main-content">
 
             <header class="topbar">
@@ -89,8 +90,7 @@
 
                 <div class="topbar-actions">
 
-                    <button class="theme-button" id="themeButton"
-                        aria-label="Change theme">
+                    <button class="theme-button" id="themeButton">
                         Theme
                     </button>
 
@@ -103,7 +103,6 @@
 
             </header>
 
-            <!-- Dashboard -->
             <section class="page-content" id="dashboardPage">
 
                 <div class="welcome-section">
@@ -152,14 +151,14 @@
                 <div class="dashboard-grid">
 
                     <section class="content-card">
+
                         <div class="card-heading">
                             <div>
                                 <h3>Today's Goals</h3>
                                 <p>Your daily targets</p>
                             </div>
 
-                            <button class="primary-button"
-                                id="addGoalButton">
+                            <button class="primary-button" id="addGoalButton">
                                 + Add Goal
                             </button>
                         </div>
@@ -169,9 +168,11 @@
                                 Your goals will appear here.
                             </p>
                         </div>
+
                     </section>
 
                     <section class="content-card">
+
                         <div class="card-heading">
                             <div>
                                 <h3>Habit Tracker</h3>
@@ -184,18 +185,20 @@
                                 Your habits will appear here.
                             </p>
                         </div>
+
                     </section>
 
                 </div>
 
             </section>
 
-            <!-- Other Pages -->
             <section class="page-content hidden" id="otherPage">
+
                 <div class="content-card">
                     <h2 id="otherPageTitle"></h2>
                     <p>This section will be developed in the next stages.</p>
                 </div>
+
             </section>
 
         </main>
