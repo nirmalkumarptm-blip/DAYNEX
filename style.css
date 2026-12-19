@@ -26,8 +26,7 @@ body {
     min-height: 100vh;
 }
 
-button,
-a {
+button, a {
     font: inherit;
 }
 
@@ -47,32 +46,32 @@ button {
     min-height: 100vh;
     background: var(--sidebar);
     color: var(--white);
-    padding: 28px 18px;
+    padding: 25px 18px;
     display: flex;
     flex-direction: column;
     flex-shrink: 0;
     transition: transform 0.3s ease;
 }
 
+/* OFFICIAL DAYNEX LOGO */
+
 .brand {
-    padding: 0 12px 35px;
+    width: 100%;
+    padding: 0 0 30px;
 }
 
-.brand h2 {
-    font-size: 27px;
-    letter-spacing: 1.5px;
-    font-weight: 800;
+.brand img {
+    display: block;
+    width: 100%;
+    max-width: 214px;
+    height: auto;
+    background: #ffffff;
+    border-radius: 10px;
+    padding: 7px;
+    object-fit: contain;
 }
 
-.brand h2 span {
-    color: #60a5fa;
-}
-
-.brand p {
-    font-size: 12px;
-    color: #94a3b8;
-    margin-top: 6px;
-}
+/* NAVIGATION */
 
 .nav-heading {
     font-size: 10px;
@@ -363,7 +362,6 @@ body.dark-theme {
 }
 
 @media (max-width: 700px) {
-
     .sidebar {
         position: fixed;
         top: 0;
