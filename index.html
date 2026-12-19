@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -86,6 +85,14 @@
             cursor: not-allowed;
         }
 
+        .auth-card input {
+            margin-bottom: 2px;
+        }
+
+        .auth-card .hidden {
+            display: none !important;
+        }
+
         .auth-message {
             min-height: 22px;
             margin-top: 15px;
@@ -148,69 +155,37 @@
 
 <body>
 
-    <!-- PHONE OTP LOGIN -->
+    <!-- EMAIL AND PASSWORD AUTHENTICATION -->
     <section class="auth-screen" id="authScreen">
         <div class="auth-card">
-
             <div class="auth-brand">DAYNEX</div>
+            <h2 id="authTitle">Welcome to DAYNEX</h2>
+            <p id="authDescription">Build your day. Improve your life. Sign in to continue.</p>
 
-            <h2>Welcome to DAYNEX</h2>
-
-            <p>
-                Build your day. Improve your life.
-                Sign in using your mobile number.
-            </p>
-
-            <div id="phoneStep">
-                <label for="phoneNumber">Mobile Number</label>
-
-                <input
-                    type="tel"
-                    id="phoneNumber"
-                    placeholder="+91XXXXXXXXXX"
-                    autocomplete="tel"
-                >
-
-                <div id="recaptcha-container"></div>
-
-                <button class="auth-action" id="sendOtpButton">
-                    Send OTP
-                </button>
+            <div id="nameField" class="hidden">
+                <label for="authName">Full Name</label>
+                <input type="text" id="authName" placeholder="Enter your full name" autocomplete="name">
             </div>
 
-            <div id="otpStep" class="hidden">
+            <label for="authEmail">Email Address</label>
+            <input type="email" id="authEmail" placeholder="name@example.com" autocomplete="email">
 
-                <label for="otpCode">Enter 6-digit OTP</label>
+            <label for="authPassword">Password</label>
+            <input type="password" id="authPassword" placeholder="Enter password" autocomplete="current-password">
 
-                <input
-                    type="text"
-                    id="otpCode"
-                    placeholder="Enter OTP"
-                    inputmode="numeric"
-                    maxlength="6"
-                    autocomplete="one-time-code"
-                >
+            <button class="auth-action" id="authSubmitButton">Login</button>
 
-                <button class="auth-action" id="verifyOtpButton">
-                    Verify OTP & Login
-                </button>
+            <button class="auth-action" id="forgotPasswordButton" type="button"
+                style="background:#64748b; margin-top:10px;">Forgot Password?</button>
 
-                <button
-                    class="auth-action"
-                    id="changePhoneButton"
-                    style="background:#64748b;"
-                >
-                    Change Phone Number
-                </button>
-
-            </div>
+            <button class="auth-action" id="toggleAuthModeButton" type="button"
+                style="background:#e8eefc; color:#1d4ed8; margin-top:10px;">
+                Create New Account
+            </button>
 
             <div class="auth-message" id="authMessage" aria-live="polite"></div>
 
-            <div class="auth-note">
-                Your account and personal data are protected.
-            </div>
-
+            <div class="auth-note">Your account and personal data are protected.</div>
         </div>
     </section>
 
