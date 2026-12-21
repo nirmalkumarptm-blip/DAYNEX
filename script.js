@@ -1,45 +1,28 @@
 
-import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
-import {
-    getAuth,
-    signInAnonymously,
-    onAuthStateChanged
-} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-import {
-    getFirestore,
-    collection,
-    getDocs,
-    addDoc,
-    updateDoc,
-    deleteDoc,
-    doc
-} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+"use strict";
 
-// FIREBASE CONFIGURATION
-const firebaseConfig = {
-    apiKey: "AIzaSyC1wFANjD_3ltLPjTo0nsBVqfkSfVlG1lE",
-    authDomain: "daynex-4697e.firebaseapp.com",
-    projectId: "daynex-4697e",
-    storageBucket: "daynex-4697e.firebasestorage.app",
-    messagingSenderId: "796270003987",
-    appId: "1:796270003987:web:7aa117418c3a41c8a17ce6",
-    measurementId: "G-ZD2YZW1MKV"
-};
+// ==========================================
+// DAYNEX - LOCAL STORAGE VERSION
+// No Firebase / No Login / No Authentication
+// ==========================================
 
-const firebaseApp = initializeApp(firebaseConfig);
-const auth = getAuth(firebaseApp);
-const db = getFirestore(firebaseApp);
-
-// APPLICATION STATE
-let currentUser = null;
+// APPLICATION DATA
 let goals = [];
 let habits = [];
 let reminders = [];
 let streak = 0;
 let todayKey = "";
 
-const app = document.getElementById("app");
+// LOCAL STORAGE KEYS
+const STORAGE_KEYS = {
+    goals: "daynex-goals",
+    habits: "daynex-habits",
+    reminders: "daynex-reminders",
+    theme: "daynex-theme"
+};
 
+// HTML ELEMENTS
+const app = document.getElementById("app");
 const sidebar = document.getElementById("sidebar");
 const menuButton = document.getElementById("menuButton");
 const themeButton = document.getElementById("themeButton");
@@ -53,7 +36,52 @@ const todayGoals = document.getElementById("todayGoals");
 const todayHabits = document.getElementById("todayHabits");
 const reminderList = document.getElementById("reminderList");
 
-// DATE
+// ==========================================
+// LOCAL STORAGE FUNCTIONS
+// ==========================================
+
+function readLocalData(key) {
+    try {
+        const saved = localStorage.getItem(key);
+        const parsed = saved ? JSON.parse(saved) : [];
+        return Array.isArray(parsed) ? parsed : [];
+    } catch (error) {
+        console.error("Storage read error:", error);
+        return [];
+    }
+}
+
+function saveLocalData() {
+    try {
+        localStorage.setItem(STORAGE_KEYS.goals, JSON.stringify(goals));
+        localStorage.setItem(STORAGE_KEYS.habits, JSON.stringify(habits));
+        localStorage.setItem(STORAGE_KEYS.reminders, JSON.stringify(reminders));
+        return true;
+    } catch (error) {
+        console.error("Storage save error:", error);
+        alert("Unable to save data. Your browser storage may be full or disabled.");
+        return false;
+    }
+}
+
+function createId() {
+    if (window.crypto && typeof window.crypto.randomUUID === "function") {
+        return window.crypto.randomUUID();
+    }
+
+    return Date.now().toString(36) + Math.random().toString(36).slice(2);
+}
+
+function loadLocalData() {
+    goals = readLocalData(STORAGE_KEYS.goals);
+    habits = readLocalData(STORAGE_KEYS.habits);
+    reminders = readLocalData(STORAGE_KEYS.reminders);
+}
+
+// ==========================================
+// DATE AND WELCOME
+// ==========================================
+
 function updateDate() {
     const today = new Date();
 
@@ -89,147 +117,61 @@ function updateDate() {
         greeting + ", welcome back!";
 }
 
-// NO-VISIBLE-LOGIN: SILENT FIREBASE ANONYMOUS AUTHENTICATION
-// Firebase creates a private anonymous user for this browser/device.
-async function startAnonymousSession() {
-    try {
-        if (!auth.currentUser) {
-            await signInAnonymously(auth);
+// ==========================================
+// STREAK CALCULATION
+// ==========================================
+
+function calculateStreak() {
+    const activityDates = new Set();
+
+    goals.forEach(goal => {
+        if (goal.completedDate) {
+            activityDates.add(goal.completedDate);
         }
-    } catch (error) {
-        console.error("Anonymous authentication error:", error);
-        alert("DAYNEX could not start a secure session. Check Firebase Authentication settings and internet connection.");
-    }
-}
+    });
 
-// USER-SPECIFIC FIRESTORE PATH
-function userCollection(name) {
-    if (!currentUser) {
-        throw new Error("Please login first.");
-    }
-
-    return collection(db, "users", currentUser.uid, name);
-}
-
-// LOAD FIRESTORE DATA
-async function readCollection(name) {
-    const snapshot = await getDocs(userCollection(name));
-
-    return snapshot.docs.map(item => ({
-        id: item.id,
-        ...item.data()
-    }));
-}
-
-async function migrateOldBrowserData() {
-    const oldGoals = readLocalData("daynex-goals");
-    const oldHabits = readLocalData("daynex-habits");
-    const oldReminders = readLocalData("daynex-reminders");
-
-    const collections = [
-        { name: "goals", records: oldGoals },
-        { name: "habits", records: oldHabits },
-        { name: "reminders", records: oldReminders }
-    ];
-
-    for (const group of collections) {
-        const existing = await getDocs(userCollection(group.name));
-
-        if (existing.empty && group.records.length > 0) {
-            for (const record of group.records) {
-                const { id, ...data } = record;
-
-                await addDoc(userCollection(group.name), data);
-            }
+    habits.forEach(habit => {
+        if (habit.completedDate) {
+            activityDates.add(habit.completedDate);
         }
+    });
+
+    let date = new Date();
+
+    if (!activityDates.has(todayKey)) {
+        date.setDate(date.getDate() - 1);
+    }
+
+    streak = 0;
+
+    while (true) {
+        const key = [
+            date.getFullYear(),
+            String(date.getMonth() + 1).padStart(2, "0"),
+            String(date.getDate()).padStart(2, "0")
+        ].join("-");
+
+        if (!activityDates.has(key)) {
+            break;
+        }
+
+        streak++;
+        date.setDate(date.getDate() - 1);
     }
 }
 
-function readLocalData(key) {
-    try {
-        const saved = localStorage.getItem(key);
-        return saved ? JSON.parse(saved) : [];
-    } catch {
-        return [];
-    }
-}
-
-async function loadCloudData() {
-    await migrateOldBrowserData();
-
-    const results = await Promise.all([
-        readCollection("goals"),
-        readCollection("habits"),
-        readCollection("reminders")
-    ]);
-
-    goals = results[0];
-    habits = results[1];
-    reminders = results[2];
-
-    renderAll();
-}
-
-// SAVE / UPDATE / DELETE FIRESTORE RECORDS
-async function addCloudRecord(name, data) {
-    return await addDoc(userCollection(name), data);
-}
-
-async function updateCloudRecord(name, id, data) {
-    const reference = doc(
-        db,
-        "users",
-        currentUser.uid,
-        name,
-        id
-    );
-
-    await updateDoc(reference, data);
-}
-
-async function deleteCloudRecord(name, id) {
-    const reference = doc(
-        db,
-        "users",
-        currentUser.uid,
-        name,
-        id
-    );
-
-    await deleteDoc(reference);
-}
-
-// AUTH STATE: SHOW DASHBOARD AFTER SILENT AUTHENTICATION
-onAuthStateChanged(auth, async user => {
-    currentUser = user;
-
-    if (!user) {
-        app.classList.add("hidden");
-        await startAnonymousSession();
-        return;
-    }
-
-    app.classList.remove("hidden");
-
-    document.getElementById("userName").textContent = "Guest";
-    document.querySelector(".avatar").textContent = "G";
-
-    updateDate();
-
-    try {
-        await loadCloudData();
-    } catch (error) {
-        console.error("Cloud loading error:", error);
-        alert("Unable to load DAYNEX cloud data. Check Firestore Security Rules and your internet connection.");
-    }
-});
-
+// ==========================================
 // MOBILE SIDEBAR
+// ==========================================
+
 menuButton.addEventListener("click", () => {
     sidebar.classList.toggle("show");
 });
 
+// ==========================================
 // NAVIGATION
+// ==========================================
+
 const navLinks = document.querySelectorAll(".nav-link");
 
 navLinks.forEach(link => {
@@ -260,13 +202,17 @@ navLinks.forEach(link => {
     });
 });
 
-// THEME
+// ==========================================
+// THEME SETTINGS
+// ==========================================
+
 function updateTheme() {
     const isDark = document.body.classList.contains("dark-theme");
+
     themeButton.textContent = isDark ? "Light Mode" : "Dark Mode";
 }
 
-const savedTheme = localStorage.getItem("daynex-theme");
+const savedTheme = localStorage.getItem(STORAGE_KEYS.theme);
 
 if (savedTheme === "dark") {
     document.body.classList.add("dark-theme");
@@ -280,14 +226,17 @@ themeButton.addEventListener("click", () => {
     const isDark = document.body.classList.contains("dark-theme");
 
     localStorage.setItem(
-        "daynex-theme",
+        STORAGE_KEYS.theme,
         isDark ? "dark" : "light"
     );
 
     updateTheme();
 });
 
+// ==========================================
 // DAILY PROGRESS
+// ==========================================
+
 function updateDashboard() {
     const completedGoals = goals.filter(goal =>
         goal.completedDate === todayKey
@@ -331,7 +280,10 @@ function updateDashboard() {
         streak > 0 ? "Keep it going!" : "Start today";
 }
 
+// ==========================================
 // EMPTY STATE
+// ==========================================
+
 function emptyState(letter, heading, description) {
     const container = document.createElement("div");
     container.className = "empty-state";
@@ -351,7 +303,10 @@ function emptyState(letter, heading, description) {
     return container;
 }
 
+// ==========================================
 // RENDER GOALS
+// ==========================================
+
 function renderGoals() {
     todayGoals.innerHTML = "";
 
@@ -377,25 +332,11 @@ function renderGoals() {
         checkbox.className = "goal-check";
         checkbox.checked = completed;
 
-        checkbox.addEventListener("change", async () => {
-            checkbox.disabled = true;
+        checkbox.addEventListener("change", () => {
+            goal.completedDate = checkbox.checked ? todayKey : null;
 
-            try {
-                const completedDate = checkbox.checked ? todayKey : null;
-
-                await updateCloudRecord(
-                    "goals",
-                    goal.id,
-                    { completedDate }
-                );
-
-                goal.completedDate = completedDate;
-                renderAll();
-            } catch (error) {
-                console.error(error);
-                alert("Unable to update goal. Please try again.");
-                renderAll();
-            }
+            saveLocalData();
+            renderAll();
         });
 
         const info = document.createElement("div");
@@ -418,18 +359,13 @@ function renderGoals() {
         remove.textContent = "×";
         remove.title = "Delete goal";
 
-        remove.addEventListener("click", async () => {
+        remove.addEventListener("click", () => {
             if (!confirm("Delete this goal?")) return;
 
-            try {
-                await deleteCloudRecord("goals", goal.id);
+            goals = goals.filter(item => item.id !== goal.id);
 
-                goals = goals.filter(item => item.id !== goal.id);
-                renderAll();
-            } catch (error) {
-                console.error(error);
-                alert("Unable to delete goal.");
-            }
+            saveLocalData();
+            renderAll();
         });
 
         item.append(checkbox, info, status, remove);
@@ -437,7 +373,10 @@ function renderGoals() {
     });
 }
 
+// ==========================================
 // RENDER HABITS
+// ==========================================
+
 function renderHabits() {
     todayHabits.innerHTML = "";
 
@@ -463,25 +402,11 @@ function renderHabits() {
         checkbox.className = "habit-check";
         checkbox.checked = completed;
 
-        checkbox.addEventListener("change", async () => {
-            checkbox.disabled = true;
+        checkbox.addEventListener("change", () => {
+            habit.completedDate = checkbox.checked ? todayKey : null;
 
-            try {
-                const completedDate = checkbox.checked ? todayKey : null;
-
-                await updateCloudRecord(
-                    "habits",
-                    habit.id,
-                    { completedDate }
-                );
-
-                habit.completedDate = completedDate;
-                renderAll();
-            } catch (error) {
-                console.error(error);
-                alert("Unable to update habit.");
-                renderAll();
-            }
+            saveLocalData();
+            renderAll();
         });
 
         const info = document.createElement("div");
@@ -502,18 +427,13 @@ function renderHabits() {
         remove.textContent = "×";
         remove.title = "Delete habit";
 
-        remove.addEventListener("click", async () => {
+        remove.addEventListener("click", () => {
             if (!confirm("Delete this habit?")) return;
 
-            try {
-                await deleteCloudRecord("habits", habit.id);
+            habits = habits.filter(item => item.id !== habit.id);
 
-                habits = habits.filter(item => item.id !== habit.id);
-                renderAll();
-            } catch (error) {
-                console.error(error);
-                alert("Unable to delete habit.");
-            }
+            saveLocalData();
+            renderAll();
         });
 
         item.append(checkbox, info, remove);
@@ -521,7 +441,10 @@ function renderHabits() {
     });
 }
 
+// ==========================================
 // RENDER REMINDERS
+// ==========================================
+
 function renderReminders() {
     reminderList.innerHTML = "";
 
@@ -564,21 +487,15 @@ function renderReminders() {
         remove.textContent = "×";
         remove.title = "Delete reminder";
 
-        remove.addEventListener("click", async () => {
+        remove.addEventListener("click", () => {
             if (!confirm("Delete this reminder?")) return;
 
-            try {
-                await deleteCloudRecord("reminders", reminder.id);
+            reminders = reminders.filter(
+                item => item.id !== reminder.id
+            );
 
-                reminders = reminders.filter(
-                    item => item.id !== reminder.id
-                );
-
-                renderAll();
-            } catch (error) {
-                console.error(error);
-                alert("Unable to delete reminder.");
-            }
+            saveLocalData();
+            renderAll();
         });
 
         item.append(time, info, remove);
@@ -586,114 +503,114 @@ function renderReminders() {
     });
 }
 
+// ==========================================
 // ADD GOAL
-document.getElementById("addGoalButton").addEventListener(
-    "click",
-    async () => {
-        const name = prompt("Enter your goal name:");
+// ==========================================
 
-        if (!name || !name.trim()) return;
+document.getElementById("addGoalButton").addEventListener("click", () => {
+    const name = prompt("Enter your goal name:");
 
-        const category = prompt(
-            "Enter goal category:",
-            "Personal"
-        );
+    if (!name || !name.trim()) return;
 
-        try {
-            const reference = await addCloudRecord("goals", {
-                name: name.trim(),
-                category: category ? category.trim() : "Personal",
-                completedDate: null,
-                createdAt: new Date().toISOString()
-            });
+    const category = prompt(
+        "Enter goal category:",
+        "Personal"
+    );
 
-            goals.push({
-                id: reference.id,
-                name: name.trim(),
-                category: category ? category.trim() : "Personal",
-                completedDate: null
-            });
+    const goal = {
+        id: createId(),
+        name: name.trim(),
+        category: category ? category.trim() : "Personal",
+        completedDate: null,
+        createdAt: new Date().toISOString()
+    };
 
-            renderAll();
-        } catch (error) {
-            console.error(error);
-            alert("Unable to save goal. Please try again.");
-        }
-    }
-);
+    goals.push(goal);
 
+    saveLocalData();
+    renderAll();
+});
+
+// ==========================================
 // ADD HABIT
-document.getElementById("addHabitButton").addEventListener(
-    "click",
-    async () => {
-        const name = prompt("Enter your new habit:");
+// ==========================================
 
-        if (!name || !name.trim()) return;
+document.getElementById("addHabitButton").addEventListener("click", () => {
+    const name = prompt("Enter your new habit:");
 
-        try {
-            const reference = await addCloudRecord("habits", {
-                name: name.trim(),
-                completedDate: null,
-                createdAt: new Date().toISOString()
-            });
+    if (!name || !name.trim()) return;
 
-            habits.push({
-                id: reference.id,
-                name: name.trim(),
-                completedDate: null
-            });
+    const habit = {
+        id: createId(),
+        name: name.trim(),
+        completedDate: null,
+        createdAt: new Date().toISOString()
+    };
 
-            renderAll();
-        } catch (error) {
-            console.error(error);
-            alert("Unable to save habit. Please try again.");
-        }
-    }
-);
+    habits.push(habit);
 
+    saveLocalData();
+    renderAll();
+});
+
+// ==========================================
 // ADD REMINDER
-document.getElementById("addReminderButton").addEventListener(
-    "click",
-    async () => {
-        const name = prompt("Enter reminder name:");
+// ==========================================
 
-        if (!name || !name.trim()) return;
+document.getElementById("addReminderButton").addEventListener("click", () => {
+    const name = prompt("Enter reminder name:");
 
-        const time = prompt(
-            "Enter reminder time (HH:MM):",
-            "09:00"
-        );
+    if (!name || !name.trim()) return;
 
-        if (!time || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time.trim())) {
-            alert("Please enter a valid time in HH:MM format.");
-            return;
-        }
+    const time = prompt(
+        "Enter reminder time (HH:MM):",
+        "09:00"
+    );
 
-        try {
-            const reference = await addCloudRecord("reminders", {
-                name: name.trim(),
-                time: time.trim(),
-                createdAt: new Date().toISOString()
-            });
-
-            reminders.push({
-                id: reference.id,
-                name: name.trim(),
-                time: time.trim()
-            });
-
-            renderAll();
-        } catch (error) {
-            console.error(error);
-            alert("Unable to save reminder. Please try again.");
-        }
+    if (!time || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time.trim())) {
+        alert("Please enter a valid time in HH:MM format.");
+        return;
     }
-);
 
+    const reminder = {
+        id: createId(),
+        name: name.trim(),
+        time: time.trim(),
+        createdAt: new Date().toISOString()
+    };
+
+    reminders.push(reminder);
+
+    saveLocalData();
+    renderAll();
+});
+
+// ==========================================
 // RENDER EVERYTHING
+// ==========================================
+
 function renderAll() {
+    calculateStreak();
     renderGoals();
     renderHabits();
     renderReminders();
     updateDashboard();
 }
+
+// ==========================================
+// APPLICATION START
+// ==========================================
+
+function initializeDAYNEX() {
+    loadLocalData();
+
+    document.getElementById("userName").textContent = "Guest";
+    document.querySelector(".avatar").textContent = "G";
+
+    updateDate();
+    renderAll();
+
+    app.classList.remove("hidden");
+}
+
+initializeDAYNEX();
