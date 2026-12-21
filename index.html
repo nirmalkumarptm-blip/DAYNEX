@@ -18,6 +18,7 @@
             <div class="brand">
                 <img src="assets/images/logo.png" alt="DAYNEX Logo">
             </div>
+
             <nav class="navigation">
                 <p class="nav-heading">MENU</p>
                 <a href="#" class="nav-link active" data-page="dashboard">Dashboard</a>
@@ -26,10 +27,12 @@
                 <a href="#" class="nav-link" data-page="calendar">Calendar</a>
                 <a href="#" class="nav-link" data-page="analytics">Analytics</a>
                 <a href="#" class="nav-link" data-page="achievements">Achievements</a>
+
                 <p class="nav-heading">PERSONAL</p>
                 <a href="#" class="nav-link" data-page="profile">My Profile</a>
                 <a href="#" class="nav-link" data-page="settings">Settings</a>
             </nav>
+
             <div class="sidebar-bottom">
                 <p>DAYNEX</p>
                 <small>Build your day. Improve your life.</small>
@@ -39,10 +42,12 @@
         <main class="main-content">
             <header class="topbar">
                 <button class="menu-button" id="menuButton" aria-label="Toggle navigation">☰</button>
+
                 <div class="page-heading">
                     <h1 id="pageTitle">Dashboard</h1>
                     <p id="currentDate"></p>
                 </div>
+
                 <div class="topbar-actions">
                     <button class="theme-button" id="themeButton">Dark Mode</button>
                     <div class="user-profile">
@@ -58,11 +63,13 @@
                         <p class="welcome-label">YOUR PERSONAL SPACE</p>
                         <h2 id="welcomeTitle">Welcome to DAYNEX!</h2>
                         <p>Every small step takes you closer to your goals.</p>
+
                         <div class="welcome-bottom">
                             <span id="welcomeDate"></span>
                             <span class="welcome-tag">MAKE TODAY COUNT</span>
                         </div>
                     </div>
+
                     <div class="welcome-decoration">
                         <div class="welcome-circle circle-one"></div>
                         <div class="welcome-circle circle-two"></div>
@@ -86,6 +93,7 @@
                         <h3 id="activeGoals">0</h3>
                         <p>Active goals</p>
                     </article>
+
                     <article class="stat-card">
                         <div class="stat-top">
                             <span class="stat-icon green-icon">H</span>
@@ -94,6 +102,7 @@
                         <h3 id="completedHabits">0/0</h3>
                         <p>Habits completed</p>
                     </article>
+
                     <article class="stat-card">
                         <div class="stat-top">
                             <span class="stat-icon orange-icon">S</span>
@@ -102,6 +111,7 @@
                         <h3><span id="currentStreak">0</span> <small>days</small></h3>
                         <p>Current streak</p>
                     </article>
+
                     <article class="stat-card">
                         <div class="stat-top">
                             <span class="stat-icon purple-icon">T</span>
@@ -121,6 +131,7 @@
                             </div>
                             <span class="live-label">TODAY</span>
                         </div>
+
                         <div class="progress-layout">
                             <div class="progress-ring" id="progressRing">
                                 <div class="progress-ring-inner">
@@ -128,13 +139,16 @@
                                     <span>Completed</span>
                                 </div>
                             </div>
+
                             <div class="progress-details">
                                 <h4>Keep going!</h4>
                                 <p>Complete your daily goals and habits to improve your progress.</p>
+
                                 <div class="progress-line-info">
                                     <span>Goals completed</span>
                                     <strong id="progressGoalText">0 / 0</strong>
                                 </div>
+
                                 <div class="progress-line-info">
                                     <span>Habits completed</span>
                                     <strong id="progressHabitText">0 / 0</strong>
@@ -150,16 +164,19 @@
                                 <p>Your consistency matters</p>
                             </div>
                         </div>
+
                         <div class="streak-content">
                             <div class="streak-number">
                                 <strong id="streakNumber">0</strong>
                                 <span>Days</span>
                             </div>
+
                             <div>
                                 <h4>Stay consistent!</h4>
                                 <p>Keep completing your daily activities to build your streak.</p>
                             </div>
                         </div>
+
                         <div class="streak-footer">
                             <span>YOUR DAILY JOURNEY</span>
                             <span id="streakMessage">Start today</span>
@@ -212,6 +229,6 @@
         </main>
     </div>
 
-    <script type="module" src="script.js"></script>
+    <script src="script.js" defer></script>
 </body>
 </html>
