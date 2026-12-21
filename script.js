@@ -1,12 +1,9 @@
+
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import {
     getAuth,
-    createUserWithEmailAndPassword,
-    signInWithEmailAndPassword,
-    sendPasswordResetEmail,
-    onAuthStateChanged,
-    signOut,
-    updateProfile
+    signInAnonymously,
+    onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 import {
     getFirestore,
@@ -35,26 +32,13 @@ const db = getFirestore(firebaseApp);
 
 // APPLICATION STATE
 let currentUser = null;
-let authMode = "login";
 let goals = [];
 let habits = [];
 let reminders = [];
 let streak = 0;
 let todayKey = "";
 
-const authScreen = document.getElementById("authScreen");
 const app = document.getElementById("app");
-const authMessage = document.getElementById("authMessage");
-const authTitle = document.getElementById("authTitle");
-const authDescription = document.getElementById("authDescription");
-const nameField = document.getElementById("nameField");
-const authNameInput = document.getElementById("authName");
-const authEmailInput = document.getElementById("authEmail");
-const authPasswordInput = document.getElementById("authPassword");
-const authSubmitButton = document.getElementById("authSubmitButton");
-const forgotPasswordButton = document.getElementById("forgotPasswordButton");
-const toggleAuthModeButton = document.getElementById("toggleAuthModeButton");
-const logoutButton = document.getElementById("logoutButton");
 
 const sidebar = document.getElementById("sidebar");
 const menuButton = document.getElementById("menuButton");
@@ -105,153 +89,18 @@ function updateDate() {
         greeting + ", welcome back!";
 }
 
-// EMAIL + PASSWORD AUTHENTICATION
-function showAuthMessage(message, type = "") {
-    authMessage.textContent = message;
-    authMessage.className = "auth-message " + type;
-}
-
-function setAuthMode(mode) {
-    authMode = mode;
-    const isRegister = mode === "register";
-
-    authTitle.textContent = isRegister
-        ? "Create your DAYNEX account"
-        : "Welcome to DAYNEX";
-
-    authDescription.textContent = isRegister
-        ? "Create an account to start building better daily habits."
-        : "Build your day. Improve your life. Sign in to continue.";
-
-    nameField.classList.toggle("hidden", !isRegister);
-    authSubmitButton.textContent = isRegister ? "Create Account" : "Login";
-
-    toggleAuthModeButton.textContent = isRegister
-        ? "Already have an account? Login"
-        : "Create New Account";
-
-    forgotPasswordButton.classList.toggle("hidden", isRegister);
-    authPasswordInput.autocomplete = isRegister
-        ? "new-password"
-        : "current-password";
-
-    showAuthMessage("");
-}
-
-toggleAuthModeButton.addEventListener("click", () => {
-    setAuthMode(authMode === "login" ? "register" : "login");
-});
-
-authSubmitButton.addEventListener("click", async () => {
-    const email = authEmailInput.value.trim().toLowerCase();
-    const password = authPasswordInput.value;
-    const fullName = authNameInput.value.trim();
-
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        showAuthMessage("Enter a valid email address.", "error");
-        return;
-    }
-
-    if (password.length < 6) {
-        showAuthMessage("Password must contain at least 6 characters.", "error");
-        return;
-    }
-
-    if (authMode === "register" && !fullName) {
-        showAuthMessage("Enter your full name.", "error");
-        return;
-    }
-
-    authSubmitButton.disabled = true;
-    authSubmitButton.textContent = authMode === "register"
-        ? "Creating account..."
-        : "Logging in...";
-
+// NO-VISIBLE-LOGIN: SILENT FIREBASE ANONYMOUS AUTHENTICATION
+// Firebase creates a private anonymous user for this browser/device.
+async function startAnonymousSession() {
     try {
-        if (authMode === "register") {
-            const credential = await createUserWithEmailAndPassword(
-                auth,
-                email,
-                password
-            );
-
-            await updateProfile(credential.user, {
-                displayName: fullName
-            });
-
-            showAuthMessage("Account created successfully.", "success");
-        } else {
-            await signInWithEmailAndPassword(auth, email, password);
-            showAuthMessage("Login successful.", "success");
+        if (!auth.currentUser) {
+            await signInAnonymously(auth);
         }
     } catch (error) {
-        console.error("Authentication error:", error);
-
-        const messages = {
-            "auth/email-already-in-use": "This email is already registered. Please login.",
-            "auth/invalid-email": "Enter a valid email address.",
-            "auth/weak-password": "Choose a stronger password with at least 6 characters.",
-            "auth/user-not-found": "No account found with this email. Please sign up.",
-            "auth/wrong-password": "Incorrect password. Please try again.",
-            "auth/invalid-credential": "Email or password is incorrect.",
-            "auth/too-many-requests": "Too many attempts. Please wait and try again.",
-            "auth/network-request-failed": "Network error. Check your internet connection."
-        };
-
-        showAuthMessage(
-            messages[error.code] || error.message || "Authentication failed. Please try again.",
-            "error"
-        );
-    } finally {
-        authSubmitButton.disabled = false;
-        authSubmitButton.textContent = authMode === "register"
-            ? "Create Account"
-            : "Login";
+        console.error("Anonymous authentication error:", error);
+        alert("DAYNEX could not start a secure session. Check Firebase Authentication settings and internet connection.");
     }
-});
-
-forgotPasswordButton.addEventListener("click", async () => {
-    const email = authEmailInput.value.trim().toLowerCase();
-
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        showAuthMessage("Enter your registered email address first.", "error");
-        authEmailInput.focus();
-        return;
-    }
-
-    forgotPasswordButton.disabled = true;
-    forgotPasswordButton.textContent = "Sending...";
-
-    try {
-        await sendPasswordResetEmail(auth, email);
-        showAuthMessage(
-            "Password reset email sent. Check your inbox and spam folder.",
-            "success"
-        );
-    } catch (error) {
-        console.error("Password reset error:", error);
-        showAuthMessage(
-            error.message || "Unable to send password reset email.",
-            "error"
-        );
-    } finally {
-        forgotPasswordButton.disabled = false;
-        forgotPasswordButton.textContent = "Forgot Password?";
-    }
-});
-
-// LOGOUT
-logoutButton.addEventListener("click", async () => {
-    const confirmed = confirm("Are you sure you want to logout?");
-    if (!confirmed) return;
-
-    try {
-        await signOut(auth);
-    } catch (error) {
-        console.error("Logout error:", error);
-        alert("Unable to logout. Please try again.");
-    }
-});
+}
 
 // USER-SPECIFIC FIRESTORE PATH
 function userCollection(name) {
@@ -350,37 +199,20 @@ async function deleteCloudRecord(name, id) {
     await deleteDoc(reference);
 }
 
-// AUTH STATE
+// AUTH STATE: SHOW DASHBOARD AFTER SILENT AUTHENTICATION
 onAuthStateChanged(auth, async user => {
     currentUser = user;
 
     if (!user) {
-        authScreen.classList.remove("hidden");
         app.classList.add("hidden");
-
-        goals = [];
-        habits = [];
-        reminders = [];
-
-        authEmailInput.value = "";
-        authPasswordInput.value = "";
-        authNameInput.value = "";
-
-        setAuthMode("login");
-        showAuthMessage("");
+        await startAnonymousSession();
         return;
     }
 
-    authScreen.classList.add("hidden");
     app.classList.remove("hidden");
 
-    const displayName = user.displayName ||
-        (user.email ? user.email.split("@")[0] : "User");
-
-    document.getElementById("userName").textContent = displayName;
-
-    document.querySelector(".avatar").textContent =
-        displayName.trim().charAt(0).toUpperCase() || "U";
+    document.getElementById("userName").textContent = "Guest";
+    document.querySelector(".avatar").textContent = "G";
 
     updateDate();
 
@@ -388,10 +220,7 @@ onAuthStateChanged(auth, async user => {
         await loadCloudData();
     } catch (error) {
         console.error("Cloud loading error:", error);
-
-        alert(
-            "Unable to load DAYNEX cloud data. Please check Firestore Security Rules and your internet connection."
-        );
+        alert("Unable to load DAYNEX cloud data. Check Firestore Security Rules and your internet connection.");
     }
 });
 
